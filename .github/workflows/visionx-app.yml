@@ -1,0 +1,93 @@
+name: VisionX App — APK Android + Web
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - 'app/**'
+      - '.github/workflows/visionx-app.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Analyse, tests et builds VisionX
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: app
+
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Installer Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Installer Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Vérifier la version de Flutter
+        run: flutter --version
+
+      - name: Installer les dépendances
+        run: flutter pub get
+
+      - name: Analyser le code
+        run: flutter analyze
+
+      - name: Exécuter les tests métier
+        run: flutter test
+
+      - name: Construire l’APK release universel
+        run: flutter build apk --release
+
+      - name: Construire les APK par architecture
+        run: flutter build apk --release --split-per-abi
+
+      - name: Construire l’application Web
+        run: flutter build web --release
+
+      - name: Publier les APK dans les artefacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: visionx-apk
+          path: |
+            app/build/app/outputs/flutter-apk/app-release.apk
+            app/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+            app/build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
+            app/build/app/outputs/flutter-apk/app-x86_64-release.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publier le site Web dans les artefacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: visionx-web
+          path: app/build/web
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publier une release GitHub avec les APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete visionx-app-latest --yes --cleanup-tag || true
+          gh release create visionx-app-latest \
+            build/app/outputs/flutter-apk/app-release.apk \
+            build/app/outputs/flutter-apk/app-arm64-v8a-release.apk \
+            build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk \
+            build/app/outputs/flutter-apk/app-x86_64-release.apk \
+            --title "VisionX — Application Android" \
+            --notes "APK générés automatiquement par GitHub Actions (analyse, tests métier, build release). Le build Web est disponible dans les artefacts du workflow."
