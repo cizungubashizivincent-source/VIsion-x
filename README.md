@@ -2,6 +2,9 @@
 
 Site web officiel VisionX et application de gestion multiservices (Flutter).
 
+- **Site en ligne** : https://cizungubashizivincent-source.github.io/VIsion-x/
+- **APK Android** : https://github.com/cizungubashizivincent-source/VIsion-x/releases/tag/visionx-app-latest
+
 ## Contenu du dépôt
 
 - **Site web** : `index.html`, `style.css`, `script.js`, `assets/` — publié via GitHub Pages.
